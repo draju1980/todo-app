@@ -1,15 +1,13 @@
 name: Security & SBOM
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Build and Push Docker Images"]
+    types:
+      - completed
     branches:
       - main
       - master
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'docker/**'
-      - '.github/workflows/security.yaml'
   pull_request:
     branches:
       - main
