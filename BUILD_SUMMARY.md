@@ -127,7 +127,7 @@ Complete production-ready Kanban application for Kubernetes and observability te
   - Run security scans (Trivy)
   - Push to GitHub Container Registry
   - Helm chart linting
-  - Workflow triggers on push to main/master
+  - Workflow triggers on push to master
 
 **Files:**
 - `.github/workflows/build-push.yaml`

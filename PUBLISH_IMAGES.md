@@ -13,7 +13,7 @@ This guide explains how to push TaskFlow Docker images to GitHub Container Regis
 
 ## Option 1: Automatic via GitHub Actions (Recommended)
 
-Images automatically build and push to ghcr.io when you push to `main` or `master` branch.
+Images automatically build and push to ghcr.io when you push to `master` branch.
 
 ### Setup (One-time)
 
@@ -26,14 +26,14 @@ Images automatically build and push to ghcr.io when you push to `main` or `maste
 
 3. **Just push to trigger**:
    ```bash
-   git push origin main
+   git push origin master
    ```
 
 Images will be available at:
 - `ghcr.io/<username>/taskflow-backend:latest`
 - `ghcr.io/<username>/taskflow-frontend:latest`
-- `ghcr.io/<username>/taskflow-backend:main-<commit-sha>`
-- `ghcr.io/<username>/taskflow-frontend:main-<commit-sha>`
+- `ghcr.io/<username>/taskflow-backend:master-<commit-sha>`
+- `ghcr.io/<username>/taskflow-frontend:master-<commit-sha>`
 
 ## Option 2: Manual Push from Local Machine
 
@@ -162,10 +162,10 @@ Images are automatically tagged with:
 
 | Tag | Description |
 |-----|-------------|
-| `latest` | Latest from main/master branch |
+| `latest` | Latest from master branch |
 | `<branch>-<commit-sha>` | Branch and commit specific |
 | `v1.0.0` | Semantic version (when releasing) |
-| `main-abc1234` | Full branch reference |
+| `master-abc1234` | Full branch reference |
 
 ## Troubleshooting
 
@@ -197,7 +197,7 @@ Token may be expired or have insufficient permissions:
 
 The GitHub Actions workflow (`.github/workflows/build-push.yaml`) automatically:
 
-1. Builds images on push to main/master
+1. Builds images on push to master
 2. Runs Trivy security scanning
 3. Pushes to ghcr.io
 4. Lints Helm chart
@@ -238,7 +238,7 @@ git commit -m "feat: add new dashboard"
 make docker-build
 
 # 3. Push to GitHub (triggers GitHub Actions)
-git push origin main
+git push origin master
 
 # 4. Wait for Actions to complete
 # Monitor at: https://github.com/<username>/taskflow/actions

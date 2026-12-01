@@ -6,11 +6,9 @@ on:
     types:
       - completed
     branches:
-      - main
       - master
   pull_request:
     branches:
-      - main
       - master
   schedule:
     # Run daily at 1 AM UTC
