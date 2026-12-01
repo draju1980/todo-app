@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import axios from 'axios';
 import Cookies from 'js-cookie';
+import Layout from '../components/Layout';
 
 const API_URL = process.env.BACKEND_URL || 'http://localhost:8000';
 
@@ -62,54 +63,54 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
+      <Layout>
+        <div className="flex items-center justify-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+      </Layout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">TaskFlow</h1>
-            {user && <p className="text-sm text-gray-600">Welcome, {user.name}</p>}
+    <Layout
+      title="Workspaces"
+      onLogout={handleLogout}
+      userName={user?.name}
+    >
+      <div className="space-y-6">
+        {workspaces.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-gray-600 mb-4">No workspaces yet</p>
+            <button
+              onClick={() => router.push('/create-workspace')}
+              className="bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-6 py-3 rounded-lg font-medium transition min-h-touch"
+            >
+              Create Workspace
+            </button>
           </div>
-          <button
-            onClick={handleLogout}
-            className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition"
-          >
-            Logout
-          </button>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">Workspaces</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
             {workspaces.map((ws) => (
-              <div
+              <button
                 key={ws.id}
                 onClick={() => router.push(`/workspace/${ws.id}`)}
-                className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition cursor-pointer border border-gray-200"
+                className="bg-white rounded-lg shadow hover:shadow-lg active:shadow-md transition border border-gray-200 p-6 text-left min-h-touch"
               >
-                <h3 className="text-lg font-semibold text-gray-900">{ws.name}</h3>
-                <p className="text-sm text-gray-600 mt-2">{ws.slug}</p>
+                <h3 className="text-lg sm:text-responsive-lg font-semibold text-gray-900 truncate">
+                  {ws.name}
+                </h3>
+                <p className="text-sm text-gray-600 mt-2 truncate">{ws.slug}</p>
                 <div className="mt-4 flex items-center justify-between">
                   <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
                     Workspace
                   </span>
                   <span className="text-blue-600 text-sm font-medium">→</span>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
-        </div>
-      </main>
-    </div>
+        )}
+      </div>
+    </Layout>
   );
 }
