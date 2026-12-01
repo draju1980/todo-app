@@ -4,12 +4,12 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS deps
 COPY frontend/package.json frontend/package-lock.json* frontend/yarn.lock* ./
-RUN npm ci --only=production && \
+RUN npm install --only=production && \
     npm cache clean --force
 
 FROM base AS builder
 COPY frontend/package.json frontend/package-lock.json* frontend/yarn.lock* ./
-RUN npm ci && \
+RUN npm install && \
     npm cache clean --force
 COPY frontend .
 RUN npm run build

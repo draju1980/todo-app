@@ -8,21 +8,21 @@ version = "0.1.0"
 description = "TaskFlow - Production-style Kanban API"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi==0.109.2",
-    "uvicorn[standard]==0.27.0",
-    "sqlalchemy==2.0.25",
-    "alembic==1.13.1",
-    "psycopg[binary]==3.1.17",
-    "aiosqlite==0.19.0",
-    "pydantic==2.6.4",
-    "pydantic-settings==2.1.0",
-    "pyjwt==2.8.1",
-    "bcrypt==4.1.2",
-    "redis==5.0.1",
-    "aioredis==2.0.1",
-    "prometheus-client==0.19.0",
-    "python-multipart==0.0.6",
-    "httpx==0.26.0",
+    "fastapi>=0.100.0",
+    "uvicorn[standard]>=0.24.0",
+    "sqlalchemy>=2.0.0",
+    "alembic>=1.12.0",
+    "psycopg[binary]>=3.1.0",
+    "aiosqlite>=0.19.0",
+    "pydantic>=2.5.0",
+    "pydantic-settings>=2.0.0",
+    "pyjwt>=2.6.0",
+    "bcrypt>=4.1.0",
+    "redis>=5.0.0",
+    "aioredis>=2.0.0",
+    "prometheus-client>=0.17.0",
+    "python-multipart>=0.0.6",
+    "httpx>=0.24.0",
 ]
 
 [project.optional-dependencies]
@@ -33,6 +33,9 @@ dev = [
     "ruff==0.2.1",
     "black==24.1.1",
 ]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
