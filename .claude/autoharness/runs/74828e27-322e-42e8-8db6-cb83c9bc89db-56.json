@@ -1,0 +1,26 @@
+{
+  "run_id": "74828e27-322e-42e8-8db6-cb83c9bc89db-56",
+  "verdicts": [
+    {
+      "action": "create",
+      "name": "compose-secrets-env-substitution",
+      "ok": true,
+      "findings": [],
+      "notes": []
+    },
+    {
+      "action": "create",
+      "name": "scaffold-static-verification",
+      "ok": true,
+      "findings": [],
+      "notes": []
+    },
+    {
+      "action": "create",
+      "name": "git-add-explicit-paths-before-first-commit",
+      "ok": true,
+      "findings": [],
+      "notes": []
+    }
+  ]
+}

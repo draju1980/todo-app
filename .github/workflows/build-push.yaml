@@ -14,6 +14,9 @@ on:
     branches:
       - main
       - master
+  schedule:
+    # Run daily security scans at 2 AM UTC
+    - cron: '0 2 * * *'
 
 env:
   REGISTRY: ghcr.io
@@ -22,6 +25,7 @@ env:
 permissions:
   contents: read
   packages: write
+  security-events: write
 
 jobs:
   build:
@@ -29,6 +33,13 @@ jobs:
     strategy:
       matrix:
         component: [backend, frontend]
+        include:
+          - component: backend
+            dockerfile: ./docker/Dockerfile.backend
+            context: .
+          - component: frontend
+            dockerfile: ./docker/Dockerfile.frontend
+            context: .
 
     steps:
       - name: Checkout repository
@@ -36,8 +47,11 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
+        with:
+          driver-options: image=moby/buildkit:latest
 
       - name: Log in to Container Registry
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
@@ -56,18 +70,84 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build and push Docker image
+      - name: Build Docker image (PR)
+        if: github.event_name == 'pull_request'
         uses: docker/build-push-action@v5
         with:
-          context: .
-          file: ./docker/Dockerfile.${{ matrix.component }}
-          push: ${{ github.event_name != 'pull_request' }}
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: false
+          load: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.component }}:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push Docker image (Push)
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Get image info
+        if: github.event_name == 'pull_request'
+        run: |
+          docker image inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.component }}:test
+
   security-scan:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [backend, frontend]
+      fail-fast: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.component }}:latest
+          format: 'sarif'
+          output: 'trivy-${{ matrix.component }}.sarif'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Upload Trivy results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v2
+        with:
+          sarif_file: 'trivy-${{ matrix.component }}.sarif'
+          category: 'trivy-${{ matrix.component }}'
+
+      - name: Run Trivy table report
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.component }}:latest
+          format: 'table'
+          output: 'trivy-${{ matrix.component }}-report.txt'
+
+      - name: Comment PR with scan results
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync('trivy-${{ matrix.component }}-report.txt', 'utf8');
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## Security Scan Results - ${{ matrix.component }}\n\`\`\`\n${report}\n\`\`\``
+            });
+
+  image-size-check:
     needs: build
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -76,17 +156,24 @@ jobs:
         component: [backend, frontend]
 
     steps:
-      - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@master
-        with:
-          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.component }}:latest
-          format: 'sarif'
-          output: 'trivy-${{ matrix.component }}.sarif'
+      - name: Check image size
+        run: |
+          docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.component }}:latest
+          SIZE=$(docker images --format "{{.Size}}" ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.component }}:latest)
+          echo "Image size: $SIZE"
+          SIZE_MB=$(echo "scale=2; $(echo $SIZE | sed 's/MB//' | sed 's/GB/*1024/') / 1024" | bc)
+          echo "Image size in MB: $SIZE_MB"
 
-      - name: Upload Trivy results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v2
-        with:
-          sarif_file: 'trivy-${{ matrix.component }}.sarif'
+          # Fail if image is larger than 500MB for backend or 400MB for frontend
+          if [ "${{ matrix.component }}" = "backend" ] && [ ${SIZE_MB%.*} -gt 500 ]; then
+            echo "ERROR: Backend image size ($SIZE_MB MB) exceeds 500MB limit"
+            exit 1
+          fi
+          if [ "${{ matrix.component }}" = "frontend" ] && [ ${SIZE_MB%.*} -gt 400 ]; then
+            echo "ERROR: Frontend image size ($SIZE_MB MB) exceeds 400MB limit"
+            exit 1
+          fi
+        shell: bash
 
   helm-lint:
     runs-on: ubuntu-latest
@@ -101,10 +188,10 @@ jobs:
           version: 'latest'
 
       - name: Lint Helm chart
-        run: |
-          helm lint helm/
+        run: helm lint helm/
 
       - name: Template Helm chart
         run: |
           helm template taskflow helm/ > /tmp/helm-output.yaml
-          echo "Rendered manifest generated"
+          wc -l /tmp/helm-output.yaml
+          echo "✓ Helm template rendered successfully"
