@@ -34,20 +34,11 @@ export default function WorkspacePage() {
   const fetchProjects = async () => {
     try {
       const token = Cookies.get('token');
-      // Note: This endpoint needs to be added to the backend
-      // For now, we'll create a placeholder
-      setProjects([
-        {
-          id: 'project-1',
-          name: 'Website Redesign',
-          description: 'Modernize the company website',
-        },
-        {
-          id: 'project-2',
-          name: 'Mobile App',
-          description: 'Native iOS and Android application',
-        },
-      ]);
+      const response = await axios.get(`${API_URL}/api/projects`, {
+        params: { workspace_id: workspaceId },
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setProjects(response.data);
     } catch (err) {
       console.error('Failed to fetch projects:', err);
     } finally {

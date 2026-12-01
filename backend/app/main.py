@@ -187,6 +187,26 @@ async def list_workspaces(
     return result.scalars().all()
 
 
+@app.get("/api/projects", response_model=list[schemas.ProjectResponse])
+async def list_projects(
+    workspace_id: uuid.UUID,
+    user_id: uuid.UUID = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    member = await db.execute(
+        select(WorkspaceMember).where(
+            (WorkspaceMember.workspace_id == workspace_id) & (WorkspaceMember.user_id == user_id)
+        )
+    )
+    if not member.scalar():
+        raise HTTPException(status_code=403, detail="Not a workspace member")
+
+    result = await db.execute(
+        select(Project).where(Project.workspace_id == workspace_id)
+    )
+    return result.scalars().all()
+
+
 @app.post("/api/projects", response_model=schemas.ProjectResponse)
 async def create_project(
     project_data: schemas.ProjectCreate,
