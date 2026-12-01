@@ -255,6 +255,38 @@ async def get_project(
     return project
 
 
+@app.delete("/api/projects/{project_id}")
+async def delete_project(
+    project_id: uuid.UUID,
+    user_id: uuid.UUID = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(Project).where(Project.id == project_id))
+    project = result.scalar()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    member = await db.execute(
+        select(WorkspaceMember).where(
+            (WorkspaceMember.workspace_id == project.workspace_id) & (WorkspaceMember.user_id == user_id)
+        )
+    )
+    if not member.scalar():
+        raise HTTPException(status_code=403, detail="Not a workspace member")
+
+    tasks_result = await db.execute(select(Task).where(Task.project_id == project_id))
+    for task in tasks_result.scalars().all():
+        await db.delete(task)
+
+    await log_activity(db, project.workspace_id, user_id, "delete", "project", project_id)
+    if redis_client:
+        await redis_client.delete(f"project:{project_id}", f"project:{project_id}:tasks")
+
+    await db.delete(project)
+    await db.commit()
+    return {"deleted": True}
+
+
 @app.get("/api/projects/{project_id}/tasks", response_model=list[schemas.TaskResponse])
 async def list_project_tasks(
     project_id: uuid.UUID,

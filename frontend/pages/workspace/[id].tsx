@@ -61,11 +61,24 @@ export default function WorkspacePage() {
         }
       );
 
-      setProjects([...projects, response.data]);
+      await fetchProjects();
       setNewProjectName('');
       setShowCreateForm(false);
     } catch (err) {
       console.error('Failed to create project:', err);
+    }
+  };
+
+  const handleDeleteProject = async (e: React.MouseEvent, projectId: string) => {
+    e.stopPropagation();
+    try {
+      const token = Cookies.get('token');
+      await axios.delete(`${API_URL}/api/projects/${projectId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      await fetchProjects();
+    } catch (err) {
+      console.error('Failed to delete project:', err);
     }
   };
 
@@ -151,7 +164,16 @@ export default function WorkspacePage() {
                 <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
                   Project
                 </span>
-                <span className="text-blue-600 text-sm font-medium">→</span>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={(e) => handleDeleteProject(e, project.id)}
+                    className="text-xs text-red-600 hover:text-red-800 font-medium"
+                  >
+                    Delete
+                  </button>
+                  <span className="text-blue-600 text-sm font-medium">→</span>
+                </div>
               </div>
             </div>
           ))}

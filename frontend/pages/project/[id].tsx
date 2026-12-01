@@ -93,13 +93,22 @@ export default function ProjectPage() {
         }
       );
 
-      setTasks({
-        ...tasks,
-        todo: [...tasks.todo, response.data],
-      });
+      await fetchTasks();
       setNewTaskTitle('');
     } catch (err) {
       console.error('Failed to create task:', err);
+    }
+  };
+
+  const handleDeleteTask = async (taskId: string) => {
+    try {
+      const token = Cookies.get('token');
+      await axios.delete(`${API_URL}/api/tasks/${taskId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      await fetchTasks();
+    } catch (err) {
+      console.error('Failed to delete task:', err);
     }
   };
 
@@ -199,21 +208,30 @@ export default function ProjectPage() {
                     {task.description && (
                       <p className="text-xs text-gray-600 mt-1">{task.description}</p>
                     )}
-                    <div className="mt-3 flex items-center justify-between">
+                    <div className="mt-3 flex items-center justify-between gap-2">
                       <span className={`text-xs px-2 py-1 rounded ${priorityColors[task.priority]}`}>
                         {task.priority}
                       </span>
-                      <select
-                        value={status}
-                        onChange={(e) => handleUpdateTaskStatus(task.id, e.target.value)}
-                        className="text-xs border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      >
-                        {statuses.map((s) => (
-                          <option key={s} value={s}>
-                            {s.replace('_', ' ')}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={status}
+                          onChange={(e) => handleUpdateTaskStatus(task.id, e.target.value)}
+                          className="text-xs border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        >
+                          {statuses.map((s) => (
+                            <option key={s} value={s}>
+                              {s.replace('_', ' ')}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTask(task.id)}
+                          className="text-xs text-red-600 hover:text-red-800 font-medium"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
