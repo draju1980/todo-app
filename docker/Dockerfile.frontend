@@ -14,7 +14,7 @@ RUN npm install && \
 COPY frontend .
 RUN npm run build
 
-FROM node:20-alpine AS runtime
+FROM base AS runtime
 # Create app directory and non-root user early
 RUN adduser -D -u 10001 nextjs && \
     mkdir -p /app && \
