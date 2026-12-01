@@ -4,26 +4,40 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS deps
 COPY frontend/package.json frontend/package-lock.json* frontend/yarn.lock* ./
-RUN npm ci --only=production
+RUN npm ci --only=production && \
+    npm cache clean --force
 
 FROM base AS builder
 COPY frontend/package.json frontend/package-lock.json* frontend/yarn.lock* ./
-RUN npm ci
+RUN npm ci && \
+    npm cache clean --force
 COPY frontend .
 RUN npm run build
 
-FROM base AS runtime
-RUN adduser -D -u 10001 nextjs
+FROM node:20-alpine AS runtime
+# Create app directory and non-root user early
+RUN adduser -D -u 10001 nextjs && \
+    mkdir -p /app && \
+    chown -R nextjs:nextjs /app
+
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    NODE_OPTIONS="--max-old-space-size=512"
+
+# Copy only necessary files from builder stages
 COPY --from=deps --chown=nextjs:nextjs /app/node_modules ./node_modules
 COPY --from=builder --chown=nextjs:nextjs /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/pages ./pages
-COPY --from=builder /app/server.js ./server.js
-COPY --from=builder /app/package.json ./package.json
+COPY --from=builder --chown=nextjs:nextjs /app/public ./public
+COPY --from=builder --chown=nextjs:nextjs /app/pages ./pages
+COPY --from=builder --chown=nextjs:nextjs /app/server.js ./server.js
+COPY --from=builder --chown=nextjs:nextjs /app/package.json ./package.json
 
 USER nextjs
 EXPOSE 3000 9101
 
+# Health check with better error handling
 HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
     CMD wget --quiet --tries=1 --spider http://localhost:3000/healthz || exit 1
 

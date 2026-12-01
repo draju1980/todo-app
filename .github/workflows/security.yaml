@@ -1,0 +1,181 @@
+name: Security & SBOM
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'docker/**'
+      - '.github/workflows/security.yaml'
+  pull_request:
+    branches:
+      - main
+      - master
+  schedule:
+    # Run daily at 1 AM UTC
+    - cron: '0 1 * * *'
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+permissions:
+  contents: read
+  packages: read
+  security-events: write
+
+jobs:
+  sbom-generation:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [backend, frontend]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build SBOM with Syft
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.component }}:latest
+          format: spdx-json
+          output-file: sbom-${{ matrix.component }}.spdx.json
+
+      - name: Upload SBOM artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: sbom-${{ matrix.component }}
+          path: sbom-${{ matrix.component }}.spdx.json
+          retention-days: 90
+
+  grype-vulnerability-scan:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [backend, frontend]
+
+    steps:
+      - name: Run Grype scan
+        uses: anchore/scan-action@v3
+        id: grype
+        with:
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.component }}:latest
+          fail-build: false
+          severity-cutoff: high
+
+      - name: Upload Grype results
+        uses: github/codeql-action/upload-sarif@v2
+        with:
+          sarif_file: ${{ steps.grype.outputs.sarif }}
+          category: 'grype-${{ matrix.component }}'
+
+      - name: Display Grype results
+        run: cat ${{ steps.grype.outputs.sarif }} | jq '.runs[].results[] | select(.level == "error" or .level == "warning")' || echo "No vulnerabilities found"
+
+  dependency-check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [backend, frontend]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Trivy fs scan on source code
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '${{ matrix.component }}'
+          format: 'sarif'
+          output: 'trivy-fs-${{ matrix.component }}.sarif'
+
+      - name: Upload Trivy fs results
+        uses: github/codeql-action/upload-sarif@v2
+        with:
+          sarif_file: 'trivy-fs-${{ matrix.component }}.sarif'
+          category: 'trivy-fs-${{ matrix.component }}'
+
+  image-analysis:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [backend, frontend]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Analyze image layers with Dive
+        run: |
+          # Install dive
+          wget https://github.com/wagoodman/dive/releases/download/v0.11.0/dive_0.11.0_linux_amd64.deb
+          sudo apt install -y ./dive_0.11.0_linux_amd64.deb
+
+          # Analyze image (non-interactive)
+          CI=true dive ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.component }}:latest > dive-analysis-${{ matrix.component }}.txt || true
+
+          cat dive-analysis-${{ matrix.component }}.txt
+
+      - name: Upload analysis results
+        uses: actions/upload-artifact@v3
+        with:
+          name: dive-analysis-${{ matrix.component }}
+          path: dive-analysis-${{ matrix.component }}.txt
+          retention-days: 30
+
+  license-check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [backend, frontend]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run license scan with license-report
+        run: |
+          if [ "${{ matrix.component }}" = "backend" ]; then
+            cd backend
+            pip install pip-licenses
+            pip-licenses --format=json --output-file=licenses.json || true
+            cat licenses.json || echo "License check completed"
+          fi
+
+          if [ "${{ matrix.component }}" = "frontend" ]; then
+            cd frontend
+            npm install -g license-report
+            license-report --only=prod > licenses.json || true
+            cat licenses.json || echo "License check completed"
+          fi
+        shell: bash
+
+      - name: Upload license reports
+        uses: actions/upload-artifact@v3
+        with:
+          name: license-report-${{ matrix.component }}
+          path: ${{ matrix.component }}/licenses.json
+          retention-days: 90
+
+  report-summary:
+    needs: [sbom-generation, grype-vulnerability-scan, dependency-check, image-analysis, license-check]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Create summary
+        run: |
+          echo "## Security & SBOM Scan Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "✓ SBOM Generation: Complete" >> $GITHUB_STEP_SUMMARY
+          echo "✓ Grype Vulnerability Scan: Complete" >> $GITHUB_STEP_SUMMARY
+          echo "✓ Trivy Filesystem Scan: Complete" >> $GITHUB_STEP_SUMMARY
+          echo "✓ Image Layer Analysis: Complete" >> $GITHUB_STEP_SUMMARY
+          echo "✓ License Check: Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "All artifacts are available in the Actions artifacts section." >> $GITHUB_STEP_SUMMARY

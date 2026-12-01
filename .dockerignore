@@ -1,0 +1,71 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# CI/CD
+.github
+.gitlab-ci.yml
+Jenkinsfile
+.circleci
+
+# Build artifacts
+node_modules
+dist
+build
+*.egg-info
+__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.pyc
+*.pyo
+*.egg
+
+# Development
+.env
+.env.local
+.env.*.local
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Documentation
+README.md
+docs
+CONTRIBUTING.md
+CHANGELOG.md
+LICENSE
+
+# Testing
+.coverage
+coverage
+htmlcov
+.pytest_cache
+test-results
+
+# IDE
+.vscode
+.idea
+*.code-workspace
+
+# Docker
+docker-compose*.yml
+Dockerfile*
+.dockerignore
+
+# Helm and K8s (not needed in image)
+helm
+k8s
+gitops
+monitoring
+
+# Miscellaneous
+*.md
+.editorconfig
+Makefile
+tsconfig.json
+vitest.config.ts
