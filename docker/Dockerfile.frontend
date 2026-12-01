@@ -1,0 +1,30 @@
+FROM node:20-alpine AS base
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+
+FROM base AS deps
+COPY frontend/package.json frontend/package-lock.json* frontend/yarn.lock* ./
+RUN npm ci --only=production
+
+FROM base AS builder
+COPY frontend/package.json frontend/package-lock.json* frontend/yarn.lock* ./
+RUN npm ci
+COPY frontend .
+RUN npm run build
+
+FROM base AS runtime
+RUN adduser -D -u 10001 nextjs
+COPY --from=deps --chown=nextjs:nextjs /app/node_modules ./node_modules
+COPY --from=builder --chown=nextjs:nextjs /app/.next ./.next
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/pages ./pages
+COPY --from=builder /app/server.js ./server.js
+COPY --from=builder /app/package.json ./package.json
+
+USER nextjs
+EXPOSE 3000 9101
+
+HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
+    CMD wget --quiet --tries=1 --spider http://localhost:3000/healthz || exit 1
+
+CMD ["npm", "start"]

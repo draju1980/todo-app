@@ -1,0 +1,214 @@
+global:
+  environment: development
+  imageRegistry: ghcr.io
+  imageTag: latest
+  appVersion: "0.1.0"
+
+frontend:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/mdraju/taskflow-frontend
+    tag: latest
+  port: 3000
+  metricsPort: 9101
+  env:
+    BACKEND_URL: "http://backend:8000"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+
+backend:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/mdraju/taskflow-backend
+    tag: latest
+  port: 8000
+  metricsPort: 9100
+  env:
+    DATABASE_URL: "postgresql://taskflow:taskflow@postgres:5432/taskflow"
+    REDIS_URL: "redis://redis:6379/0"
+    JWT_SECRET: "your-secret-key-change-in-production"
+    APP_VERSION: "0.1.0"
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+
+worker:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/mdraju/taskflow-backend
+    tag: latest
+  command: ["python", "-m", "app.worker"]
+  metricsPort: 9100
+  env:
+    DATABASE_URL: "postgresql://taskflow:taskflow@postgres:5432/taskflow"
+    REDIS_URL: "redis://redis:6379/0"
+    APP_VERSION: "0.1.0"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+
+loadgen:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/mdraju/taskflow-backend
+    tag: latest
+  command: ["python", "-m", "app.loadgen"]
+  metricsPort: 9101
+  env:
+    BACKEND_URL: "http://backend:8000"
+    APP_VERSION: "0.1.0"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  rps: 20
+
+postgres:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "15-alpine"
+  port: 5432
+  metricsPort: 9187
+  env:
+    POSTGRES_USER: taskflow
+    POSTGRES_PASSWORD: taskflow
+    POSTGRES_DB: taskflow
+    PGDATA: /var/lib/postgresql/data/pgdata
+  storage:
+    size: 10Gi
+    storageClassName: standard
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  pdb:
+    enabled: false
+
+redis:
+  enabled: true
+  image:
+    repository: redis
+    tag: "7-alpine"
+  port: 6379
+  metricsPort: 9121
+  args:
+    - "--maxmemory"
+    - "256mb"
+    - "--maxmemory-policy"
+    - "allkeys-lru"
+  storage:
+    size: 2Gi
+    storageClassName: standard
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+cloudflared:
+  enabled: true
+  image:
+    repository: cloudflare/cloudflared
+    tag: "latest"
+  token: ""
+  ingress:
+    - hostname: ""
+      service: http://frontend:3000
+    - service: http_status:404
+
+migration:
+  enabled: true
+  image:
+    repository: ghcr.io/mdraju/taskflow-backend
+    tag: latest
+  command: ["python", "-m", "app.seed"]
+
+cleanup:
+  enabled: true
+  schedule: "0 2 * * *"
+  image:
+    repository: ghcr.io/mdraju/taskflow-backend
+    tag: latest
+  command: ["python", "-m", "app.cleanup"]
+
+monitoring:
+  enabled: true
+  prometheusOperator:
+    enabled: true
+    releaseLabel: prometheus
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+    scrapeTimeout: 10s
+  grafana:
+    enabled: true
+    namespace: monitoring
+    dashboardLabel: grafana_dashboard
+  alerting:
+    enabled: true
+    namespace: monitoring
+
+networking:
+  networkPolicies:
+    enabled: true
+    policyTypes:
+      - Ingress
+      - Egress
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  fsGroup: 10001
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+podSecurityPolicy:
+  enabled: false

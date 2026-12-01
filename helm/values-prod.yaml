@@ -1,0 +1,104 @@
+# Production environment overrides
+global:
+  environment: production
+
+frontend:
+  replicaCount: 3
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+backend:
+  replicaCount: 3
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 15
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+  env:
+    DEBUG: "false"
+    ENABLE_DEBUG_ENDPOINTS: "false"
+    ENVIRONMENT: "production"
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 1Gi
+
+worker:
+  replicaCount: 3
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+
+loadgen:
+  enabled: false
+
+postgres:
+  pdb:
+    enabled: true
+  storage:
+    size: 100Gi
+    storageClassName: fast-ssd
+  resources:
+    requests:
+      cpu: 1000m
+      memory: 1Gi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+
+redis:
+  storage:
+    size: 10Gi
+    storageClassName: fast-ssd
+  args:
+    - "--maxmemory"
+    - "5gb"
+    - "--maxmemory-policy"
+    - "allkeys-lru"
+    - "--appendonly"
+    - "yes"
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+monitoring:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    interval: 15s
+  alerting:
+    enabled: true
+
+networking:
+  networkPolicies:
+    enabled: true
