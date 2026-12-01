@@ -4,7 +4,7 @@ import axios from 'axios';
 import Cookies from 'js-cookie';
 import Layout from '../components/Layout';
 
-const API_URL = process.env.BACKEND_URL || 'http://localhost:8000';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
 interface Workspace {
   id: string;
