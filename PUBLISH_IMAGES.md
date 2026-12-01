@@ -30,10 +30,10 @@ Images automatically build and push to ghcr.io when you push to `master` branch.
    ```
 
 Images will be available at:
-- `ghcr.io/<username>/taskflow-backend:latest`
-- `ghcr.io/<username>/taskflow-frontend:latest`
-- `ghcr.io/<username>/taskflow-backend:master-<commit-sha>`
-- `ghcr.io/<username>/taskflow-frontend:master-<commit-sha>`
+- `ghcr.io/draju1980/taskflow-backend:latest`
+- `ghcr.io/draju1980/taskflow-frontend:latest`
+- `ghcr.io/draju1980/taskflow-backend:master-<commit-sha>`
+- `ghcr.io/draju1980/taskflow-frontend:master-<commit-sha>`
 
 ## Option 2: Manual Push from Local Machine
 
@@ -68,14 +68,14 @@ cd /Users/mdraju/labs/todo-app
 
 # Build backend
 docker build -f docker/Dockerfile.backend \
-  -t ghcr.io/<username>/taskflow-backend:latest \
-  -t ghcr.io/<username>/taskflow-backend:$(git rev-parse --short HEAD) \
+  -t ghcr.io/draju1980/taskflow-backend:latest \
+  -t ghcr.io/draju1980/taskflow-backend:$(git rev-parse --short HEAD) \
   .
 
 # Build frontend
 docker build -f docker/Dockerfile.frontend \
-  -t ghcr.io/<username>/taskflow-frontend:latest \
-  -t ghcr.io/<username>/taskflow-frontend:$(git rev-parse --short HEAD) \
+  -t ghcr.io/draju1980/taskflow-frontend:latest \
+  -t ghcr.io/draju1980/taskflow-frontend:$(git rev-parse --short HEAD) \
   .
 ```
 
@@ -83,12 +83,12 @@ docker build -f docker/Dockerfile.frontend \
 
 ```bash
 # Push backend
-docker push ghcr.io/<username>/taskflow-backend:latest
-docker push ghcr.io/<username>/taskflow-backend:$(git rev-parse --short HEAD)
+docker push ghcr.io/draju1980/taskflow-backend:latest
+docker push ghcr.io/draju1980/taskflow-backend:$(git rev-parse --short HEAD)
 
 # Push frontend
-docker push ghcr.io/<username>/taskflow-frontend:latest
-docker push ghcr.io/<username>/taskflow-frontend:$(git rev-parse --short HEAD)
+docker push ghcr.io/draju1980/taskflow-frontend:latest
+docker push ghcr.io/draju1980/taskflow-frontend:$(git rev-parse --short HEAD)
 ```
 
 ### Verify Push
@@ -118,8 +118,8 @@ After pushing, deploy with:
 helm install taskflow ./helm \
   -f helm/values.yaml \
   -f helm/values-dev.yaml \
-  --set backend.image.repository=ghcr.io/<username>/taskflow-backend \
-  --set frontend.image.repository=ghcr.io/<username>/taskflow-frontend \
+  --set backend.image.repository=ghcr.io/draju1980/taskflow-backend \
+  --set frontend.image.repository=ghcr.io/draju1980/taskflow-frontend \
   -n taskflow
 ```
 
@@ -128,12 +128,12 @@ Or update helm/values.yaml:
 ```yaml
 backend:
   image:
-    repository: ghcr.io/<username>/taskflow-backend
+    repository: ghcr.io/draju1980/taskflow-backend
     tag: latest
 
 frontend:
   image:
-    repository: ghcr.io/<username>/taskflow-frontend
+    repository: ghcr.io/draju1980/taskflow-frontend
     tag: latest
 ```
 
@@ -153,7 +153,7 @@ frontend:
 docker images | grep taskflow
 
 # Pull specific version
-docker pull ghcr.io/<username>/taskflow-backend:latest
+docker pull ghcr.io/draju1980/taskflow-backend:latest
 ```
 
 ## Image Tags
@@ -180,8 +180,8 @@ docker login ghcr.io
 Add a unique tag:
 ```bash
 docker tag taskflow-backend:latest \
-  ghcr.io/<username>/taskflow-backend:$(date +%s)
-docker push ghcr.io/<username>/taskflow-backend:$(date +%s)
+  ghcr.io/draju1980/taskflow-backend:$(date +%s)
+docker push ghcr.io/draju1980/taskflow-backend:$(date +%s)
 ```
 
 ### "unauthorized" or "failed to authorize"
@@ -241,7 +241,7 @@ make docker-build
 git push origin master
 
 # 4. Wait for Actions to complete
-# Monitor at: https://github.com/<username>/taskflow/actions
+# Monitor at: https://github.com/draju1980/taskflow/actions
 
 # 5. Deploy to Kubernetes
 helm install taskflow ./helm \
