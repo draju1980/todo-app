@@ -41,7 +41,7 @@ jobs:
 
       - name: Upload SBOM artifacts
         if: success()
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: sbom-${{ matrix.component }}
           path: sbom-${{ matrix.component }}.spdx.json
@@ -69,7 +69,7 @@ jobs:
 
       - name: Upload Grype results
         if: success()
-        uses: github/codeql-action/upload-sarif@v2
+        uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: ${{ steps.grype.outputs.sarif }}
           category: 'grype-${{ matrix.component }}'
@@ -101,7 +101,7 @@ jobs:
           output: 'trivy-fs-${{ matrix.component }}.sarif'
 
       - name: Upload Trivy fs results
-        uses: github/codeql-action/upload-sarif@v2
+        uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: 'trivy-fs-${{ matrix.component }}.sarif'
           category: 'trivy-fs-${{ matrix.component }}'
@@ -130,7 +130,7 @@ jobs:
 
       - name: Upload analysis results
         if: success()
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: dive-analysis-${{ matrix.component }}
           path: dive-analysis-${{ matrix.component }}.txt
@@ -168,7 +168,7 @@ jobs:
         shell: bash
 
       - name: Upload license reports
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: license-report-${{ matrix.component }}
           path: ${{ matrix.component }}/licenses.json
