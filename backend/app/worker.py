@@ -4,7 +4,7 @@ import logging
 import time
 from datetime import datetime, timedelta, timezone
 
-import aioredis
+from redis import asyncio as aioredis
 from prometheus_client import start_http_server
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
