@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 
@@ -84,7 +84,7 @@ async def seed_data():
         db.add_all([project1, project2])
         await db.flush()
 
-        now = datetime.now(timezone.utc)
+        now = datetime.utcnow()
 
         # Create tasks for project1
         tasks = [
