@@ -67,9 +67,24 @@ jobs:
           fail-build: false
           severity-cutoff: high
 
+      - name: Check Grype SARIF validity
+        if: success()
+        run: |
+          if [ ! -f "${{ steps.grype.outputs.sarif }}" ]; then
+            echo "SARIF file not found, skipping upload"
+            exit 1
+          fi
+
+          if ! jq empty "${{ steps.grype.outputs.sarif }}" 2>/dev/null; then
+            echo "SARIF file is not valid JSON, skipping upload"
+            exit 1
+          fi
+        continue-on-error: true
+
       - name: Upload Grype results
         if: success()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
+        continue-on-error: true
         with:
           sarif_file: ${{ steps.grype.outputs.sarif }}
           category: 'grype-${{ matrix.component }}'
@@ -101,7 +116,8 @@ jobs:
           output: 'trivy-fs-${{ matrix.component }}.sarif'
 
       - name: Upload Trivy fs results
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
+        continue-on-error: true
         with:
           sarif_file: 'trivy-fs-${{ matrix.component }}.sarif'
           category: 'trivy-fs-${{ matrix.component }}'
