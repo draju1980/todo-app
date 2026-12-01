@@ -272,7 +272,7 @@ Pre-configured alerts for:
 ### GitHub Actions
 
 Automatic pipeline runs on:
-- Push to `main` or `master`
+- Push to `master`
 - Pull requests
 
 ### Pipeline Steps

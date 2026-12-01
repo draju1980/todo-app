@@ -165,7 +165,7 @@ Pushes to:
 - `ghcr.io/<owner>/taskflow-backend:latest`
 - `ghcr.io/<owner>/taskflow-frontend:latest`
 
-Automatic pushing via GitHub Actions on push to `main`/`master`.
+Automatic pushing via GitHub Actions on push to `master`.
 
 ## Useful Commands
 
