@@ -1,28 +1,25 @@
-FROM python:3.13-slim AS builder
+FROM python:3.12.16-alpine3.25 AS builder
 
 WORKDIR /app
 
 # Install build dependencies only in builder stage
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache build-base libffi-dev
 
 # Copy and build Python dependencies
 COPY backend/pyproject.toml .
-RUN pip install --no-cache-dir --user -e .
+RUN python -m pip install --upgrade --no-cache-dir pip setuptools && \
+    python -m pip install --no-cache-dir --user -e .
 
 # Production stage
-FROM python:3.13-slim
+FROM python:3.12.16-alpine3.25
 
 WORKDIR /app
 
-# Install only runtime dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    postgresql-client \
-    && rm -rf /var/lib/apt/lists/*
+# Alpine's Python image is self-contained for the application runtime
 
 # Create non-root user (must be done before copying)
-RUN useradd -m -u 10001 taskflow && \
+RUN addgroup -S -g 10001 taskflow && \
+    adduser -S -D -u 10001 -G taskflow taskflow && \
     mkdir -p /app && \
     chown -R taskflow:taskflow /app
 
