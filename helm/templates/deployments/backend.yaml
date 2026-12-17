@@ -29,6 +29,10 @@ spec:
       - name: backend
         image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
         imagePullPolicy: IfNotPresent
+        command:
+          - sh
+          - -c
+          - python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000
         ports:
         - name: http
           containerPort: {{ .Values.backend.port }}
