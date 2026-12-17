@@ -16,6 +16,7 @@ FROM python:3.12.16-alpine3.25
 WORKDIR /app
 
 # Alpine's Python image is self-contained for the application runtime
+# Note: Alpine uses /bin/sh (not bash). Container commands should use sh -c, not bash -c
 
 # Create non-root user (must be done before copying)
 RUN addgroup -S -g 10001 taskflow && \

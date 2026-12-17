@@ -16,6 +16,7 @@ COPY frontend .
 RUN npm run build
 
 FROM base AS runtime
+# Alpine uses /bin/sh (not bash). Container commands should use sh -c, not bash -c
 # Create app directory and non-root user early
 RUN adduser -D -u 10001 nextjs && \
     mkdir -p /app && \
